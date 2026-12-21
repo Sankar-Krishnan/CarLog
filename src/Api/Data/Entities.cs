@@ -36,5 +36,17 @@ public class OdometerReading
     public int Km { get; set; }
     public DateTimeOffset ReadAt { get; set; }
     public OdometerSource Source { get; set; }
-    public int? SourceId { get; set; }
+}
+
+public class Fill
+{
+    public int Id { get; set; }
+    public int VehicleId { get; set; }
+    public DateTimeOffset FilledAt { get; set; }
+    public int OdometerReadingId { get; set; }
+    public OdometerReading OdometerReading { get; set; } = null!;
+    public decimal Litres { get; set; }
+    public decimal RatePerLitre { get; set; }
+    public decimal Amount { get; set; }
+    public bool IsFullTank { get; set; }
 }

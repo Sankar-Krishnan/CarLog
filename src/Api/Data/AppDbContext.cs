@@ -8,6 +8,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Part> Parts => Set<Part>();
     public DbSet<OdometerReading> OdometerReadings => Set<OdometerReading>();
 
+    public DbSet<Fill> Fills => Set<Fill>();
+
     protected override void OnModelCreating(ModelBuilder model)
     {
         model.Entity<Vehicle>(v =>
@@ -25,6 +27,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             r.Property(x => x.Source).HasConversion<string>().HasMaxLength(20);
             r.HasIndex(x => new { x.VehicleId, x.Km });
+        });
+        model.Entity<Fill>(f =>
+        {
+            f.Property(x => x.Litres).HasPrecision(8, 3);
+            f.Property(x => x.RatePerLitre).HasPrecision(8, 2);
+            f.Property(x => x.Amount).HasPrecision(10, 2);
+            f.HasOne<Vehicle>().WithMany().HasForeignKey(x => x.VehicleId);
+            // SQL Server allows one cascade path, and it is Vehicle -> Fill.
+            f.HasOne(x => x.OdometerReading).WithOne()
+                .HasForeignKey<Fill>(x => x.OdometerReadingId)
+                .OnDelete(DeleteBehavior.ClientCascade);
         });
     }
 }

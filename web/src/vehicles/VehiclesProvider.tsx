@@ -19,6 +19,9 @@ export default function VehiclesProvider({ children }: { children: ReactNode }) 
     setSelectedId(id)
   }, [])
 
+  // A failed refresh keeps the list already on screen; the change itself has been saved.
+  const refresh = useCallback(() => listVehicles().then(setVehicles, () => {}), [])
+
   if (failed)
     return (
       <div className="p-4">
@@ -47,6 +50,7 @@ export default function VehiclesProvider({ children }: { children: ReactNode }) 
           setVehicles((list) => [...(list ?? []), vehicle])
           select(vehicle.id)
         },
+        refresh,
       }}
     >
       {children}

@@ -7,6 +7,8 @@ export interface Vehicles {
   selected: Vehicle | undefined
   select: (id: number) => void
   add: (vehicle: Vehicle) => void
+  /** Re-reads the vehicles, so odometers are current after a change. */
+  refresh: () => Promise<void>
 }
 
 export const VehiclesContext = createContext<Vehicles | null>(null)

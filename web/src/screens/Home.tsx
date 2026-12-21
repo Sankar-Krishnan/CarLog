@@ -1,5 +1,6 @@
 import { Link, Navigate } from 'react-router'
 import BottomNav from '../components/BottomNav'
+import Recent from '../components/Recent'
 import { formatDay, formatKm } from '../format'
 import { useVehicles } from '../vehicles/context'
 
@@ -23,12 +24,19 @@ export default function Home() {
           </p>
         )}
       </header>
-      <main className="flex-1 px-4">
+      <main className="flex flex-1 flex-col gap-3.5 px-4 pb-4">
+        {!electric && (
+          <Link to="/fill/new"
+            className="flex h-14 items-center justify-center rounded-card bg-accent text-base font-semibold text-white">
+            Log fill-up
+          </Link>
+        )}
         {electric && (
           <p className="text-[13px] leading-snug text-muted">
             Electric: maintenance only. Fill-ups and mileage are not tracked.
           </p>
         )}
+        <Recent key={selected.id} vehicle={selected} />
       </main>
       <BottomNav electric={electric} />
     </>

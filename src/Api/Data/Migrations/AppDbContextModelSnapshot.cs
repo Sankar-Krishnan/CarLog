@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221041407_Vehicles";
+    public override string LastMigrationId => "20261221041911_Fills";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,48 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.Entity("Api.Data.Fill", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(10, 2)
+                    .HasColumnType("decimal(10,2)");
+
+                b.Property<DateTimeOffset>("FilledAt")
+                    .HasColumnType("datetimeoffset");
+
+                b.Property<bool>("IsFullTank")
+                    .HasColumnType("bit");
+
+                b.Property<decimal>("Litres")
+                    .HasPrecision(8, 3)
+                    .HasColumnType("decimal(8,3)");
+
+                b.Property<int>("OdometerReadingId")
+                    .HasColumnType("int");
+
+                b.Property<decimal>("RatePerLitre")
+                    .HasPrecision(8, 2)
+                    .HasColumnType("decimal(8,2)");
+
+                b.Property<int>("VehicleId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("OdometerReadingId")
+                    .IsUnique();
+
+                b.HasIndex("VehicleId");
+
+                b.ToTable("Fills");
+            });
 
         modelBuilder.Entity("Api.Data.OdometerReading", b =>
             {
@@ -45,9 +87,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(20)
                     .HasColumnType("nvarchar(20)");
-
-                b.Property<int?>("SourceId")
-                    .HasColumnType("int");
 
                 b.Property<int>("VehicleId")
                     .HasColumnType("int");
@@ -129,6 +168,23 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("OwnerId");
 
                 b.ToTable("Vehicles");
+            });
+
+        modelBuilder.Entity("Api.Data.Fill", b =>
+            {
+                b.HasOne("Api.Data.OdometerReading", "OdometerReading")
+                    .WithOne()
+                    .HasForeignKey("Api.Data.Fill", "OdometerReadingId")
+                    .OnDelete(DeleteBehavior.ClientCascade)
+                    .IsRequired();
+
+                b.HasOne("Api.Data.Vehicle", null)
+                    .WithMany()
+                    .HasForeignKey("VehicleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("OdometerReading");
             });
 
         modelBuilder.Entity("Api.Data.OdometerReading", b =>
