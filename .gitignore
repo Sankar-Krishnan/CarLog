@@ -1,0 +1,29 @@
+# .NET
+bin/
+obj/
+*.user
+TestResults/
+publish/
+src/Api/wwwroot/
+
+# Node
+node_modules/
+dist/
+coverage/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+secrets.json
+*.pfx
+*.publishsettings
+
+# OS / editor
+.DS_Store
+.vs/
+.claude/settings.local.json
+
+# Private notes and wireframes: kept on this machine only
+docs/

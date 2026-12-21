@@ -1,0 +1,20 @@
+@import 'tailwindcss';
+
+/* Design tokens from docs/wireframes/README.md */
+@theme {
+  --color-accent: #1d6f6a;
+  --color-page: #f4f4f2;
+  --color-ink: #1f1f1d;
+  --color-muted: #5c5c57;
+  --color-chip: #e4e4df;
+  --color-line: #cfcfca;
+  --color-divider: #e4e4df;
+  --color-field: #9a9a94;
+  --color-tint: #ecf3f2;
+  --radius-card: 8px;
+  --font-sans: system-ui, sans-serif;
+}
+
+body {
+  @apply bg-page text-ink font-sans;
+}
