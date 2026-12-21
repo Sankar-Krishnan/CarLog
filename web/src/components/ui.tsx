@@ -12,10 +12,15 @@ export function Field({ label, ...input }: { label: string } & InputHTMLAttribut
   )
 }
 
-export function Header({ back, backTo, title }: { back: string; backTo: string; title: string }) {
+export function Header({ back, backTo, backState, title }: {
+  back: string
+  backTo: string
+  backState?: unknown
+  title: string
+}) {
   return (
     <header className="pt-3 pb-2">
-      <Link to={backTo} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-accent">
+      <Link to={backTo} state={backState} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-accent">
         ‹ {back}
       </Link>
       <h1 className="text-[22px] font-bold">{title}</h1>

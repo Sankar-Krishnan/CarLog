@@ -27,7 +27,7 @@ export default function Home() {
       </header>
       <main className="flex flex-1 flex-col gap-3.5 px-4 pb-4">
         {!electric && (
-          <Link to="/fill/new"
+          <Link to="/fill/capture"
             className="flex h-14 items-center justify-center rounded-card bg-accent text-base font-semibold text-white">
             Log fill-up
           </Link>

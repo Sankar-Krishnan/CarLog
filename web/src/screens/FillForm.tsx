@@ -3,11 +3,12 @@ import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { deleteFill, listFills, saveFill, type Fill, type Vehicle } from '../api'
 import { Actions, Field, Header, Message } from '../components/ui'
 import { checkFill } from '../fills/checks'
-import { fromIstInput, parseDecimal, parseKm, toIstInput } from '../format'
+import type { Scan } from '../fills/photos'
+import { formatAmount, formatKm, formatLitres, formatRupees, fromIstInput, parseDecimal, parseKm, toIstInput } from '../format'
 import { useLoad } from '../useLoad'
 import { useVehicles } from '../vehicles/context'
 
-/** Typing a new fill-up, or editing a saved one. */
+/** Reviewing what was read from photos, typing a fill-up, or editing a saved one. */
 export default function FillForm() {
   const { selected } = useVehicles()
   if (!selected || selected.fuel === 'Electric') return <Navigate to="/" replace />
@@ -30,12 +31,18 @@ function Form({ vehicle, existing, others }: { vehicle: Vehicle; existing?: Fill
   const { refresh } = useVehicles()
   const navigate = useNavigate()
   // Go back to the screen the form was opened from.
-  const from = (useLocation().state as { from?: string } | null)?.from ?? '/'
+  const state = useLocation().state as { from?: string; scan?: Scan } | null
+  const from = state?.from ?? '/'
+  const scan = existing ? undefined : state?.scan
+  const draft = scan?.draft
   const [date, setDate] = useState(() => toIstInput(existing ? new Date(existing.filledAt) : new Date()))
-  const [odometer, setOdometer] = useState(existing?.odometerKm.toLocaleString('en-IN') ?? '')
-  const [litres, setLitres] = useState(existing?.litres.toString() ?? '')
-  const [rate, setRate] = useState(existing?.ratePerLitre.toFixed(2) ?? '')
-  const [amount, setAmount] = useState(existing?.amount.toLocaleString('en-IN') ?? '')
+  const [odometer, setOdometer] = useState((existing ?? draft)?.odometerKm?.toLocaleString('en-IN') ?? '')
+  const [litres, setLitres] = useState((existing ?? draft)?.litres?.toString() ?? '')
+  const [rate, setRate] = useState((existing ?? draft)?.ratePerLitre?.toFixed(2) ?? '')
+  const [amount, setAmount] = useState(() => {
+    const a = (existing ?? draft)?.amount
+    return a == null ? '' : formatAmount(a)
+  })
   const [full, setFull] = useState(existing?.isFullTank ?? true)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -47,7 +54,10 @@ function Form({ vehicle, existing, others }: { vehicle: Vehicle; existing?: Fill
     ratePerLitre: parseDecimal(rate, 2),
     amount: parseDecimal(amount, 2),
   }
-  const checks = checkFill(entered, others)
+  const checks = [
+    ...checkFill(entered, others),
+    ...(draft?.warnings ?? []).map((text) => ({ ok: false, text })),
+  ]
 
   async function run(change: () => Promise<unknown>, failure: string) {
     setError('')
@@ -82,8 +92,14 @@ function Form({ vehicle, existing, others }: { vehicle: Vehicle; existing?: Fill
 
   return (
     <form onSubmit={save} noValidate className="flex flex-1 flex-col px-4">
-      <Header back="Cancel" backTo={from} title={existing ? 'Edit fill-up' : 'Log fill-up'} />
+      {scan ? (
+        <Header back="Retake photos" backTo="/fill/capture" backState={{ photos: scan.photos }}
+          title="Check the readings" />
+      ) : (
+        <Header back="Cancel" backTo={from} title={existing ? 'Edit fill-up' : 'Log fill-up'} />
+      )}
       <main className="flex flex-1 flex-col gap-3">
+        {scan && <ReadPhotos scan={scan} />}
         <Field label="Date" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} />
         <div className="grid grid-cols-2 gap-3">
           <Field label="Odometer (km)" inputMode="numeric" value={odometer}
@@ -120,5 +136,35 @@ function Form({ vehicle, existing, others }: { vehicle: Vehicle; existing?: Fill
         {existing ? 'Save changes' : 'Save fill-up'}
       </Actions>
     </form>
+  )
+}
+
+function ReadPhotos({ scan }: { scan: Scan }) {
+  const { litres, amount, odometerKm } = scan.draft
+  const pump = [litres !== null && formatLitres(litres), amount !== null && formatRupees(amount)]
+    .filter(Boolean)
+    .join(', ')
+
+  const box = (label: string, photo: string | undefined, read: string) => (
+    <figure className="flex min-w-0 flex-col items-center gap-1 rounded-card border-[1.5px] border-dashed border-field bg-chip/60 p-2 text-center">
+      {photo ? (
+        <img src={photo} alt="" className="h-20 w-full rounded object-contain" />
+      ) : (
+        <div className="h-20" />
+      )}
+      <figcaption>
+        <span className="block text-sm font-semibold">{label}</span>
+        <span className="block text-xs text-muted">
+          {photo ? (read ? `read: ${read}` : 'not read') : 'not added'}
+        </span>
+      </figcaption>
+    </figure>
+  )
+
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      {box('Pump display photo', scan.photos.pump, pump)}
+      {box('Odometer photo', scan.photos.odometer, odometerKm === null ? '' : formatKm(odometerKm))}
+    </div>
   )
 }

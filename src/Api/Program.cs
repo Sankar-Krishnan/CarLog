@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json.Serialization;
 using Api.Auth;
 using Api.Data;
+using Api.Decoding;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,13 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlServer(
     builder.Configuration.GetConnectionString("Default"),
     sql => sql.EnableRetryOnFailure()));
+
+builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection("Gemini"));
+builder.Services.AddHttpClient<IPhotoDecoder, GeminiPhotoDecoder>(c =>
+{
+    c.BaseAddress = new Uri("https://generativelanguage.googleapis.com/");
+    c.Timeout = TimeSpan.FromSeconds(30);
+});
 
 builder.Services.AddAuthentication(DevUserAuthHandler.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, DevUserAuthHandler>(DevUserAuthHandler.SchemeName, null);

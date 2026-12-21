@@ -18,10 +18,11 @@ export default function Add() {
       </header>
       <main className="flex flex-1 flex-col gap-3.5 px-4 pt-2">
         {!electric && (
-          // The description gains the photo wording with photo reading.
-          <Link to="/fill/new" className={card}>
+          <Link to="/fill/capture" className={card}>
             <span className={title}>Log a fill-up</span>
-            <span className={detail}>Type the litres, rate, amount and odometer.</span>
+            <span className={detail}>
+              Photograph the pump display and the odometer. Litres, amount and km are read for you.
+            </span>
           </Link>
         )}
         <Link to="/invoice" className={card}>

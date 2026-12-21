@@ -16,8 +16,14 @@ export function parseKm(text: string): number | null {
   return km <= 2_000_000 ? km : null
 }
 
-export const formatRupees = (amount: number) =>
-  `₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`
+/** "2,204", or "2,204.20" when there are paise. */
+export const formatAmount = (amount: number) =>
+  amount.toLocaleString('en-IN', {
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2,
+  })
+
+export const formatRupees = (amount: number) => `₹${formatAmount(amount)}`
 
 /** A positive number from typed text such as "2,204" or "21.4"; null if it is not one. */
 export function parseDecimal(text: string, places: number): number | null {

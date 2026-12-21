@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
-import type { Fill, FillMileage, MileageReport, Vehicle } from './api'
+import type { Fill, FillDraft, FillMileage, MileageReport, Vehicle } from './api'
 import App from './App'
 
 const car: Vehicle = {
@@ -16,11 +16,18 @@ const fetchMock = vi.fn<typeof fetch>()
 let vehicles: Vehicle[]
 let fills: Fill[]
 let report: MileageReport
+let draft: FillDraft | null
+
+// Resizing needs a real canvas.
+vi.mock('./resizePhoto', () => ({
+  resizePhoto: (file: File) => Promise.resolve(`data:image/jpeg;base64,${file.name}`),
+}))
 
 beforeEach(() => {
   localStorage.clear()
   vehicles = []
   fills = []
+  draft = null
   report = { averageKmPerLitre: null, costPerKm: null, spendLast30Days: 0, fills: [] }
   fetchMock.mockReset()
   fetchMock.mockImplementation(async (input, init) => {
@@ -29,6 +36,8 @@ beforeEach(() => {
       vehicles = [car]
       return Response.json(car)
     }
+    if (path.endsWith('/decode'))
+      return draft ? Response.json(draft) : new Response(null, { status: 502 })
     if (init?.method !== 'GET') return Response.json({})
     if (path === '/api/vehicles') return Response.json(vehicles)
     if (path.endsWith('/fills')) return Response.json(fills)
@@ -190,4 +199,65 @@ test('a fill-up opened from mileage returns there', async () => {
   fireEvent.click(await screen.findByRole('link', { name: /52,340 km/ }))
   fireEvent.click(await screen.findByRole('link', { name: '‹ Cancel' }))
   expect(await screen.findByRole('heading', { name: 'Mileage' })).toBeInTheDocument()
+})
+
+const pick = (section: string, name: string) =>
+  fireEvent.change(
+    within(screen.getByRole('region', { name: section })).getByLabelText('Choose from library'),
+    { target: { files: [new File(['x'], name, { type: 'image/jpeg' })] } },
+  )
+
+test('photos are read into a review screen, and nothing is saved until confirmed', async () => {
+  vehicles = [car]
+  fills = [fill]
+  draft = { litres: 21.4, ratePerLitre: 103, amount: 2204, odometerKm: 52720, warnings: [] }
+  open('/fill/capture')
+  expect(await screen.findByRole('button', { name: 'Read photos' })).toBeDisabled()
+  pick('1 · Pump display', 'PUMP')
+  pick('2 · Odometer', 'ODO')
+  await screen.findByRole('img', { name: '2 · Odometer' })
+  fireEvent.click(screen.getByRole('button', { name: 'Read photos' }))
+
+  expect(await screen.findByRole('heading', { name: 'Check the readings' })).toBeInTheDocument()
+  expect(await screen.findByText('read: 21.4 L, ₹2,204')).toBeInTheDocument()
+  expect(screen.getByText('read: 52,720 km')).toBeInTheDocument()
+  expect(screen.getByLabelText('Amount (₹)')).toHaveValue('2,204')
+  expect(screen.getByLabelText('Odometer (km)')).toHaveValue('52,720')
+  const writes = fetchMock.mock.calls.filter(([, i]) => i?.method !== 'GET')
+  expect(writes.map(([path]) => path)).toEqual(['/api/vehicles/1/fills/decode'])
+  expect(JSON.parse(String(writes[0][1]!.body))).toEqual({ pump: { data: 'PUMP' }, odometer: { data: 'ODO' } })
+
+  fireEvent.click(screen.getByRole('link', { name: '‹ Retake photos' }))
+  expect(await screen.findByRole('img', { name: '1 · Pump display' })).toBeInTheDocument()
+})
+
+test('unread values are left blank with a warning', async () => {
+  vehicles = [car]
+  draft = {
+    litres: null, ratePerLitre: 103, amount: 2204.2, odometerKm: null,
+    warnings: ['could not read the litres, type it in'],
+  }
+  open('/fill/capture')
+  await screen.findByRole('button', { name: 'Read photos' })
+  pick('1 · Pump display', 'PUMP')
+  await screen.findByRole('img', { name: '1 · Pump display' })
+  fireEvent.click(screen.getByRole('button', { name: 'Read photos' }))
+
+  expect(await screen.findByText('Check · could not read the litres, type it in')).toBeInTheDocument()
+  expect(screen.getByLabelText('Litres')).toHaveValue('')
+  expect(screen.getByLabelText('Amount (₹)')).toHaveValue('2,204.20')
+  expect(screen.getByText('not added')).toBeInTheDocument()
+})
+
+test('when reading fails, the fill-up can still be typed', async () => {
+  vehicles = [car]
+  open('/fill/capture')
+  await screen.findByRole('button', { name: 'Read photos' })
+  pick('1 · Pump display', 'PUMP')
+  await screen.findByRole('img', { name: '1 · Pump display' })
+  fireEvent.click(screen.getByRole('button', { name: 'Read photos' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not read the photos')
+
+  fireEvent.click(screen.getByRole('link', { name: 'Type it instead' }))
+  expect(await screen.findByLabelText('Litres')).toHaveValue('')
 })

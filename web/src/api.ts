@@ -90,3 +90,20 @@ export interface MileageReport {
 
 export const getMileage = (vehicleId: number) =>
   get<MileageReport>(`/api/vehicles/${vehicleId}/mileage`)
+
+export interface FillDraft {
+  litres: number | null
+  ratePerLitre: number | null
+  amount: number | null
+  odometerKm: number | null
+  warnings: string[]
+}
+
+const asUpload = (dataUrl?: string) =>
+  dataUrl ? { data: dataUrl.slice(dataUrl.indexOf(',') + 1) } : undefined
+
+export const decodeFill = (vehicleId: number, photos: { pump?: string; odometer?: string }) =>
+  send(`${fills(vehicleId)}/decode`, 'POST', {
+    pump: asUpload(photos.pump),
+    odometer: asUpload(photos.odometer),
+  }).then((r) => r.json() as Promise<FillDraft>)

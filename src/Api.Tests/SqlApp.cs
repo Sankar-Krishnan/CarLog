@@ -1,4 +1,6 @@
 using Api.Data;
+using Api.Decoding;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
@@ -27,9 +29,12 @@ public class SqlApp : IAsyncLifetime
 
     private readonly List<WebApplicationFactory<Program>> _apps = [];
 
-    public HttpClient ClientFor(string user)
+    public HttpClient ClientFor(string user, IPhotoDecoder? decoder = null)
     {
         var app = App(user);
+        // Tests never call the real Gemini.
+        app = app.WithWebHostBuilder(b => b.ConfigureTestServices(
+            s => s.AddSingleton<IPhotoDecoder>(decoder ?? new FakeDecoder())));
         _apps.Add(app);
         return app.CreateClient();
     }
