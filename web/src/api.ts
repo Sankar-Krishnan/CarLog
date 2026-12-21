@@ -74,3 +74,19 @@ export const saveReading = (vehicleId: number, id: number, km: number) =>
 
 export const deleteReading = (vehicleId: number, id: number) =>
   send(`${odometer(vehicleId)}/${id}`, 'DELETE')
+
+export interface FillMileage extends Omit<Fill, 'ratePerLitre'> {
+  /** Set on a full tank that has an earlier full tank to measure from. */
+  span: { km: number; litres: number; amount: number; kmPerLitre: number } | null
+}
+
+export interface MileageReport {
+  averageKmPerLitre: number | null
+  costPerKm: number | null
+  spendLast30Days: number
+  /** Highest odometer first. */
+  fills: FillMileage[]
+}
+
+export const getMileage = (vehicleId: number) =>
+  get<MileageReport>(`/api/vehicles/${vehicleId}/mileage`)

@@ -1,5 +1,6 @@
 import { Link, Navigate } from 'react-router'
 import BottomNav from '../components/BottomNav'
+import LastFill from '../components/LastFill'
 import Recent from '../components/Recent'
 import { formatDay, formatKm } from '../format'
 import { useVehicles } from '../vehicles/context'
@@ -36,6 +37,7 @@ export default function Home() {
             Electric: maintenance only. Fill-ups and mileage are not tracked.
           </p>
         )}
+        {!electric && <LastFill key={`fill-${selected.id}`} vehicleId={selected.id} />}
         <Recent key={selected.id} vehicle={selected} />
       </main>
       <BottomNav electric={electric} />

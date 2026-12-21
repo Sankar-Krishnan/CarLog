@@ -4,6 +4,7 @@ import AddVehicle from './screens/AddVehicle'
 import ComingSoon from './screens/ComingSoon'
 import FillForm from './screens/FillForm'
 import Home from './screens/Home'
+import Mileage from './screens/Mileage'
 import ReadingForm from './screens/ReadingForm'
 import Vehicles from './screens/Vehicles'
 import VehiclesProvider from './vehicles/VehiclesProvider'
@@ -17,6 +18,7 @@ export default function App() {
           <Route path="/vehicles" element={<Vehicles />} />
           <Route path="/vehicles/new" element={<AddVehicle />} />
           <Route path="/add" element={<Add />} />
+          <Route path="/mileage" element={<Mileage />} />
           <Route path="/fill/new" element={<FillForm />} />
           <Route path="/fill/:id" element={<FillForm />} />
           <Route path="/odometer/:id" element={<ReadingForm />} />

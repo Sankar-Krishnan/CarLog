@@ -34,3 +34,6 @@ export const toIstInput = (date: Date) =>
   new Date(date.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 16)
 
 export const fromIstInput = (value: string) => `${value}:00${IST}`
+
+export const formatLitres = (litres: number) =>
+  `${litres.toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 3 })} L`

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
-import type { Fill, Vehicle } from './api'
+import type { Fill, FillMileage, MileageReport, Vehicle } from './api'
 import App from './App'
 
 const car: Vehicle = {
@@ -15,11 +15,13 @@ const scooter: Vehicle = {
 const fetchMock = vi.fn<typeof fetch>()
 let vehicles: Vehicle[]
 let fills: Fill[]
+let report: MileageReport
 
 beforeEach(() => {
   localStorage.clear()
   vehicles = []
   fills = []
+  report = { averageKmPerLitre: null, costPerKm: null, spendLast30Days: 0, fills: [] }
   fetchMock.mockReset()
   fetchMock.mockImplementation(async (input, init) => {
     const path = String(input)
@@ -30,6 +32,7 @@ beforeEach(() => {
     if (init?.method !== 'GET') return Response.json({})
     if (path === '/api/vehicles') return Response.json(vehicles)
     if (path.endsWith('/fills')) return Response.json(fills)
+    if (path.endsWith('/mileage')) return Response.json(report)
     return Response.json([])
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -149,4 +152,42 @@ test('an electric vehicle is not offered a fill-up', async () => {
   open('/add')
   expect(await screen.findByRole('link', { name: /Add a service invoice/ })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /Log a fill-up/ })).not.toBeInTheDocument()
+})
+
+const row = (id: number, day: number, more: Partial<FillMileage>): FillMileage => ({
+  ...fill, id, filledAt: `2026-12-${day}T06:00:00+00:00`, span: null, ...more,
+})
+const span = { km: 390, litres: 21.9, amount: 2256, kmPerLitre: 17.808 }
+
+test('mileage shows the figures, and marks partial and baseline fills', async () => {
+  vehicles = [car]
+  report = {
+    averageKmPerLitre: 18.31, costPerKm: 5.62, spendLast30Days: 4563,
+    fills: [row(3, 18, { span }), row(2, 12, { isFullTank: false }), row(1, 10, {})],
+  }
+  open('/mileage')
+  expect(await screen.findByText('18.3')).toBeInTheDocument()
+  expect(screen.getByText('₹5.6')).toBeInTheDocument()
+  expect(screen.getByText('₹4,563')).toBeInTheDocument()
+  expect(screen.getByText('17.8 km/l')).toBeInTheDocument()
+  expect(screen.getByText('partial')).toBeInTheDocument()
+  expect(screen.getByText('—')).toBeInTheDocument()
+})
+
+test('home shows the latest fill by date with its span', async () => {
+  vehicles = [car]
+  report = { ...report, fills: [row(1, 10, {}), row(3, 18, { span })] }
+  open('/')
+  expect(await screen.findByText('Last fill · 18 Dec')).toBeInTheDocument()
+  expect(screen.getByText('390 km on 21.9 L · ₹2,256')).toBeInTheDocument()
+})
+
+test('a fill-up opened from mileage returns there', async () => {
+  vehicles = [car]
+  fills = [fill]
+  report = { ...report, fills: [row(7, 18, {})] }
+  open('/mileage')
+  fireEvent.click(await screen.findByRole('link', { name: /52,340 km/ }))
+  fireEvent.click(await screen.findByRole('link', { name: '‹ Cancel' }))
+  expect(await screen.findByRole('heading', { name: 'Mileage' })).toBeInTheDocument()
 })

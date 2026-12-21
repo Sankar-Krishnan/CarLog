@@ -1,5 +1,5 @@
 import { useCallback, useState, type FormEvent } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { deleteFill, listFills, saveFill, type Fill, type Vehicle } from '../api'
 import { Actions, Field, Header, Message } from '../components/ui'
 import { checkFill } from '../fills/checks'
@@ -29,6 +29,8 @@ function Loaded({ vehicle }: { vehicle: Vehicle }) {
 function Form({ vehicle, existing, others }: { vehicle: Vehicle; existing?: Fill; others: Fill[] }) {
   const { refresh } = useVehicles()
   const navigate = useNavigate()
+  // Go back to the screen the form was opened from.
+  const from = (useLocation().state as { from?: string } | null)?.from ?? '/'
   const [date, setDate] = useState(() => toIstInput(existing ? new Date(existing.filledAt) : new Date()))
   const [odometer, setOdometer] = useState(existing?.odometerKm.toLocaleString('en-IN') ?? '')
   const [litres, setLitres] = useState(existing?.litres.toString() ?? '')
@@ -53,7 +55,7 @@ function Form({ vehicle, existing, others }: { vehicle: Vehicle; existing?: Fill
     try {
       await change()
       await refresh()
-      navigate('/')
+      navigate(from)
     } catch {
       setError(failure)
       setBusy(false)
@@ -73,14 +75,14 @@ function Form({ vehicle, existing, others }: { vehicle: Vehicle; existing?: Fill
   }
 
   function quiet() {
-    if (!existing) return navigate('/')
+    if (!existing) return navigate(from)
     if (window.confirm('Delete this fill-up?'))
       run(() => deleteFill(vehicle.id, existing.id), 'Could not delete. Try again.')
   }
 
   return (
     <form onSubmit={save} noValidate className="flex flex-1 flex-col px-4">
-      <Header back="Cancel" backTo="/" title={existing ? 'Edit fill-up' : 'Log fill-up'} />
+      <Header back="Cancel" backTo={from} title={existing ? 'Edit fill-up' : 'Log fill-up'} />
       <main className="flex flex-1 flex-col gap-3">
         <Field label="Date" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} />
         <div className="grid grid-cols-2 gap-3">
